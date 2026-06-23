@@ -1,0 +1,9 @@
+{
+  "mcpServers": {
+    "ezcall-design-system": {
+      "command": "npx",
+      "args": ["tsx", "mcp-server/index.ts"],
+      "cwd": "."
+    }
+  }
+}

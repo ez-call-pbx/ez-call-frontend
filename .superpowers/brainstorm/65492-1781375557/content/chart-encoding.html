@@ -1,0 +1,147 @@
+<h2>Resumo do dia — como unificar o gráfico?</h2>
+<p class="subtitle">
+  O desafio: mostrar <b>2 direções</b> (Recebidas × Originadas) e <b>2 desfechos</b>
+  (Atendidas × Não atendidas) numa visão só, com filtro. Os mockups abaixo usam um
+  agente <b>com mais Originadas que Recebidas</b> — o caso que hoje cai na aba "Recebidas" vazia.
+</p>
+
+<style>
+  .chartbox { background:#0f1729; border:1px solid #1e293b; border-radius:10px; padding:14px 14px 10px; }
+  .segctrl { display:inline-flex; gap:2px; background:#1e293b; border-radius:8px; padding:3px; margin-bottom:12px; }
+  .seg { font-size:11px; padding:4px 10px; border-radius:6px; color:#94a3b8; }
+  .seg.on { background:#0f1729; color:#e2e8f0; font-weight:600; }
+  .bars { display:flex; align-items:flex-end; gap:6px; height:120px; }
+  .bars.dense { gap:3px; }
+  .col { flex:1; display:flex; flex-direction:column-reverse; gap:0; }
+  .grp { flex:1; display:flex; gap:2px; align-items:flex-end; }
+  .grp .col { gap:0; }
+  .seg-ans { background:#6ee7b7; }       /* atendidas */
+  .seg-no  { background:#fdba74; }        /* não atendidas */
+  .seg-in  { background:#93c5fd; }        /* recebidas (direção) */
+  .seg-out { background:#0d9488; }        /* originadas (direção) */
+  .hr { font-size:9px; color:#64748b; text-align:center; margin-top:4px; }
+  .legend { display:flex; gap:14px; flex-wrap:wrap; margin-top:10px; font-size:10px; color:#94a3b8; }
+  .dot { display:inline-block; width:8px; height:8px; border-radius:50%; margin-right:4px; vertical-align:middle; }
+  .axisrow { display:flex; gap:6px; }
+  .axisrow.dense { gap:3px; }
+  .axisrow > div { flex:1; }
+  svg text { fill:#64748b; font-size:8px; }
+</style>
+
+<div class="cards">
+
+  <!-- OPTION A -->
+  <div class="card" data-choice="a" onclick="toggleSelect(this)">
+    <div class="card-image">
+      <div class="chartbox">
+        <div class="segctrl">
+          <span class="seg on">Tudo</span><span class="seg">Recebidas</span><span class="seg">Originadas</span>
+        </div>
+        <div class="bars">
+          <!-- cada barra: stack desfecho (atendida em baixo, não atendida em cima). "Tudo" = soma das direções -->
+          <div class="col"><div class="seg-no" style="height:14px"></div><div class="seg-ans" style="height:40px"></div></div>
+          <div class="col"><div class="seg-no" style="height:20px"></div><div class="seg-ans" style="height:62px"></div></div>
+          <div class="col"><div class="seg-no" style="height:10px"></div><div class="seg-ans" style="height:78px"></div></div>
+          <div class="col"><div class="seg-no" style="height:24px"></div><div class="seg-ans" style="height:55px"></div></div>
+          <div class="col"><div class="seg-no" style="height:16px"></div><div class="seg-ans" style="height:70px"></div></div>
+          <div class="col"><div class="seg-no" style="height:30px"></div><div class="seg-ans" style="height:46px"></div></div>
+          <div class="col"><div class="seg-no" style="height:12px"></div><div class="seg-ans" style="height:60px"></div></div>
+          <div class="col"><div class="seg-no" style="height:8px"></div><div class="seg-ans" style="height:34px"></div></div>
+        </div>
+        <div class="axisrow"><div class="hr">08</div><div class="hr">10</div><div class="hr">12</div><div class="hr">14</div><div class="hr">15</div><div class="hr">16</div><div class="hr">17</div><div class="hr">18</div></div>
+        <div class="legend">
+          <span><span class="dot seg-ans"></span>Atendidas</span>
+          <span><span class="dot seg-no"></span>Não atendidas</span>
+        </div>
+      </div>
+    </div>
+    <div class="card-body">
+      <h3>A · Barra empilhada + seletor de direção</h3>
+      <p>Um controle <b>Tudo / Recebidas / Originadas</b> troca os dados. Cada barra empilha
+      <b>Atendidas + Não atendidas</b>. "Tudo" soma as duas direções. Default = <b>Tudo</b>, então nunca abre vazio.
+      Simples e direto; em "Tudo" não dá pra distinguir direção dentro da barra (os KPIs acima cobrem isso).</p>
+    </div>
+  </div>
+
+  <!-- OPTION B -->
+  <div class="card" data-choice="b" onclick="toggleSelect(this)">
+    <div class="card-image">
+      <div class="chartbox">
+        <div class="segctrl">
+          <span class="seg on">Tudo</span><span class="seg">Recebidas</span><span class="seg">Originadas</span>
+        </div>
+        <div class="bars dense">
+          <!-- por hora: 2 barras (recebida | originada), cada uma empilha atendida(cor da direção) + não atendida(laranja) -->
+          <div class="grp">
+            <div class="col"><div class="seg-no" style="height:6px"></div><div class="seg-in" style="height:14px"></div></div>
+            <div class="col"><div class="seg-no" style="height:12px"></div><div class="seg-out" style="height:46px"></div></div>
+          </div>
+          <div class="grp">
+            <div class="col"><div class="seg-no" style="height:8px"></div><div class="seg-in" style="height:20px"></div></div>
+            <div class="col"><div class="seg-no" style="height:18px"></div><div class="seg-out" style="height:64px"></div></div>
+          </div>
+          <div class="grp">
+            <div class="col"><div class="seg-no" style="height:5px"></div><div class="seg-in" style="height:12px"></div></div>
+            <div class="col"><div class="seg-no" style="height:10px"></div><div class="seg-out" style="height:78px"></div></div>
+          </div>
+          <div class="grp">
+            <div class="col"><div class="seg-no" style="height:9px"></div><div class="seg-in" style="height:18px"></div></div>
+            <div class="col"><div class="seg-no" style="height:22px"></div><div class="seg-out" style="height:55px"></div></div>
+          </div>
+          <div class="grp">
+            <div class="col"><div class="seg-no" style="height:6px"></div><div class="seg-in" style="height:16px"></div></div>
+            <div class="col"><div class="seg-no" style="height:14px"></div><div class="seg-out" style="height:70px"></div></div>
+          </div>
+          <div class="grp">
+            <div class="col"><div class="seg-no" style="height:11px"></div><div class="seg-in" style="height:10px"></div></div>
+            <div class="col"><div class="seg-no" style="height:26px"></div><div class="seg-out" style="height:48px"></div></div>
+          </div>
+        </div>
+        <div class="axisrow dense"><div class="hr">09</div><div class="hr">11</div><div class="hr">13</div><div class="hr">15</div><div class="hr">16</div><div class="hr">17</div></div>
+        <div class="legend">
+          <span><span class="dot seg-in"></span>Recebidas</span>
+          <span><span class="dot seg-out"></span>Originadas</span>
+          <span><span class="dot seg-no"></span>Não atendidas</span>
+        </div>
+      </div>
+    </div>
+    <div class="card-body">
+      <h3>B · Barras agrupadas (mostra tudo de uma vez)</h3>
+      <p>Por hora, <b>duas barras lado a lado</b>: Recebidas (azul) e Originadas (teal), cada uma com a fatia
+      laranja de Não atendidas no topo. "Ver tudo" mostra literalmente as 4 dimensões. O filtro esconde um dos grupos.
+      Mais informação por hora — porém fica denso com 24 horas.</p>
+    </div>
+  </div>
+
+  <!-- OPTION C -->
+  <div class="card" data-choice="c" onclick="toggleSelect(this)">
+    <div class="card-image">
+      <div class="chartbox">
+        <div class="legend" style="margin:0 0 8px 0;">
+          <span style="cursor:pointer"><span class="dot seg-in"></span>Receb. atend.</span>
+          <span style="cursor:pointer"><span class="dot" style="background:#bfdbfe"></span>Receb. não</span>
+          <span style="cursor:pointer"><span class="dot seg-out"></span>Orig. atend.</span>
+          <span style="cursor:pointer"><span class="dot" style="background:#fdba74"></span>Orig. não</span>
+        </div>
+        <svg viewBox="0 0 320 120" width="100%" height="120" preserveAspectRatio="none">
+          <polyline fill="none" stroke="#93c5fd" stroke-width="2" points="0,108 45,104 90,100 135,106 180,102 225,107 270,103 320,110"/>
+          <polyline fill="none" stroke="#bfdbfe" stroke-width="1.5" stroke-dasharray="3 3" points="0,114 45,112 90,115 135,111 180,113 225,110 270,114 320,116"/>
+          <polyline fill="none" stroke="#0d9488" stroke-width="2.5" points="0,70 45,40 90,22 135,48 180,28 225,55 270,38 320,66"/>
+          <polyline fill="none" stroke="#fdba74" stroke-width="1.5" stroke-dasharray="3 3" points="0,98 45,90 90,96 135,86 180,92 225,82 270,94 320,100"/>
+        </svg>
+        <div class="axisrow"><div class="hr">08</div><div class="hr">10</div><div class="hr">12</div><div class="hr">14</div><div class="hr">15</div><div class="hr">16</div><div class="hr">17</div><div class="hr">18</div></div>
+      </div>
+    </div>
+    <div class="card-body">
+      <h3>C · Linhas múltiplas (mantém o estilo atual de área/linha)</h3>
+      <p>Mantém a estética atual (linha/área). 4 séries: cada direção × desfecho. O <b>filtro é a própria legenda</b> —
+      clicar liga/desliga cada linha. Familiar, mas 4 áreas sobrepostas embolam; como linhas fica melhor.</p>
+    </div>
+  </div>
+
+</div>
+
+<p class="subtitle" style="margin-top:18px">
+  Clique na opção que mais te agrada (ou comente no terminal). Em todas, o <b>default passa a ser "Tudo"</b>
+  — é isso que mata a inconsistência de abrir na aba "Recebidas" vazia.
+</p>

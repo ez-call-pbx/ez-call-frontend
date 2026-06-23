@@ -1,0 +1,86 @@
+/**
+ * usePreference — hook React orientado a `useState`.
+ *
+ * Casa naturalmente com componentes existentes:
+ *
+ *   const [filters, setFilters] = usePreference(
+ *     "monitoring.queues.filters",
+ *     DEFAULT_QUEUE_FILTERS,
+ *   );
+ *
+ * Características:
+ *   - Lê do storage no mount (sem flicker em hidratação SSR: usa o
+ *     fallback até primeiro effect).
+ *   - Subscreve mudanças via EventTarget — múltiplos consumers do mesmo
+ *     path ficam em sync sem props drilling.
+ *   - Trocar de userId no Provider acorda todos os consumers (re-lê).
+ *
+ * @module lib/preferences/use-preference
+ */
+
+"use client";
+
+import { useCallback, useEffect, useState } from "react";
+import {
+  getPreference,
+  setPreference,
+  subscribePreference,
+  usePreferenceUserId,
+} from "./preferences";
+import type { PathValue } from "./schema";
+
+/**
+ * Sobrecargas para tipagem:
+ *  - Path tipado no schema → tipo do valor inferido automaticamente.
+ *  - Path arbitrário (string) → caller passa o tipo via generic.
+ */
+export function usePreference<P extends string>(
+  path: P,
+  fallback: PathValue<P>,
+): [PathValue<P>, (next: PathValue<P>) => void];
+
+export function usePreference<T>(
+  path: string,
+  fallback: T,
+): [T, (next: T) => void];
+
+export function usePreference<T>(
+  path: string,
+  fallback: T,
+): [T, (next: T) => void] {
+  const userId = usePreferenceUserId();
+
+  // Lazy initial state — lê do storage NO PRIMEIRO RENDER (não num
+  // useEffect posterior). Crítico: sem isso, o primeiro paint mostra
+  // sempre o fallback (ex.: queueIds=[]), e só após o useEffect o estado
+  // hidrata — provoca "painel vazio por uma fração de segundo" e bugs
+  // onde o caller deriva visibilidade do estado (renderiza empty state
+  // antes de hidratar).
+  const [value, setValue] = useState<T>(() =>
+    getPreference<T>(path, fallback),
+  );
+
+  useEffect(() => {
+    // Re-hidrata quando o `path` ou `userId` mudam (troca de login).
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- sync com storage externo (preferences)
+    setValue(getPreference<T>(path, fallback));
+    const onChange = () => setValue(getPreference<T>(path, fallback));
+    const unsubPath = subscribePreference(path, onChange);
+    const unsubUser = subscribePreference("*", onChange);
+    return () => {
+      unsubPath();
+      unsubUser();
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [path, userId]);
+
+  const set = useCallback(
+    (next: T) => {
+      setValue(next); // otimista — UI responde imediatamente
+      setPreference(path, next); // grava + notifica outros consumers
+    },
+    [path],
+  );
+
+  return [value, set];
+}

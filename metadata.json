@@ -1,0 +1,7 @@
+{
+  "name": "EzCall",
+  "description": "Plataforma de atendimento: PABX, Call Center, filas e monitoramento em tempo real.",
+  "requestFramePermissions": [
+    "microphone"
+  ]
+}

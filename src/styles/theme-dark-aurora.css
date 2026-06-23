@@ -1,0 +1,42 @@
+/**
+ * Dark Aurora — superfícies grafite (inspiradas no ezflow/flowbuilder) + o
+ * indigo vivo do tema dark do EzCall como accent.
+ * Override UNLAYERED dos tokens shadcn sob html[data-skin="dark-aurora"].
+ * Regras unlayered vencem @layer base na cascata → batem :root e .dark sem
+ * !important. Importado depois de globals.css em src/app/layout.tsx.
+ * Escopo: SOMENTE cores.
+ */
+html[data-skin="dark-aurora"] {
+  /* superfícies */
+  --background: 225 7% 11%; /* #1a1b1e ez-bg */
+  --card: 228 8% 13%; /* #1e1f23 ez-surface */
+  --popover: 228 8% 13%;
+  --secondary: 224 8% 16%; /* #26282c ez-surface-hover */
+  --muted: 224 8% 16%;
+  --accent: 224 8% 16%;
+  --main-bg: 220 7% 8%; /* #131416 ez-canvas (área de conteúdo) */
+  --sidebar-bg: 228 8% 13%;
+
+  /* texto */
+  --foreground: 218 11% 92%; /* #e8eaed ez-text-primary */
+  --card-foreground: 218 11% 92%;
+  --popover-foreground: 218 11% 92%;
+  --secondary-foreground: 218 11% 92%;
+  --accent-foreground: 218 11% 92%;
+  --muted-foreground: 210 5% 52%; /* #80868b ez-text-muted */
+  --sidebar-text: 218 11% 92%;
+  --sidebar-text-muted: 210 5% 52%;
+
+  /* bordas */
+  --border: 225 7% 18%; /* bordas gerais (mais sutis) */
+  --input: 225 7% 24%; /* bordas de inputs/forms (mais visíveis) */
+
+  /* accent / brand — mesmo indigo vivo do tema dark do EzCall (não a lavanda do flowbuilder) */
+  --primary: 239 84% 67%; /* indigo-600 #4f46e5 */
+  --primary-foreground: 0 0% 100%; /* texto branco sobre indigo */
+  --ring: 239 84% 67%;
+  --color-primary: #4f46e5;
+  --color-primary-dark: #4338ca;
+
+  color-scheme: dark;
+}

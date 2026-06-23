@@ -1,0 +1,652 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>EzCall — A evolução do call center</title>
+<meta name="description" content="EzCall: relatórios vivos, monitoramento em tempo real e discador preditivo numa plataforma só. Pare de operar olhando para ontem." />
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,700;12..96,800&family=Hanken+Grotesk:wght@400;500;600;700&display=swap" rel="stylesheet" />
+<style>
+  /* ============ TOKENS ============ */
+  :root {
+    --bg:        #09070f;
+    --bg-2:      #0e0a1a;
+    --surface:   rgba(255,255,255,0.025);
+    --surface-2: rgba(255,255,255,0.045);
+    --border:    rgba(139,116,255,0.14);
+    --border-strong: rgba(139,116,255,0.40);
+
+    --violet:        #5738f9;  /* indigo-violeta da marca EzCall */
+    --violet-bright: #b3a1ff;
+    --violet-deep:   #2921c1;  /* azul profundo da marca */
+    --live:          #16efff;  /* ciano da marca — só p/ "ao vivo"/positivo */
+
+    --ink:       #efecf7;
+    --ink-dim:   #a8a2c0;
+    --ink-faint: #6a6582;
+
+    --display: "Bricolage Grotesque", "Trebuchet MS", sans-serif;
+    --body:    "Hanken Grotesk", "Segoe UI", system-ui, sans-serif;
+
+    --maxw: 1180px;
+    --ease: cubic-bezier(.2,.7,.2,1);
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html { scroll-behavior: smooth; -webkit-text-size-adjust: 100%; }
+
+  body {
+    font-family: var(--body);
+    background: var(--bg);
+    color: var(--ink);
+    line-height: 1.55;
+    overflow-x: hidden;
+    -webkit-font-smoothing: antialiased;
+    text-rendering: optimizeLegibility;
+  }
+
+  /* ============ ATMOSPHERE ============ */
+  /* grain overlay */
+  body::before {
+    content: "";
+    position: fixed; inset: 0;
+    z-index: 1; pointer-events: none;
+    opacity: .035;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='140' height='140'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+  }
+  /* glow blobs */
+  .glow {
+    position: fixed; border-radius: 50%;
+    filter: blur(90px); z-index: 0; pointer-events: none; opacity: .5;
+  }
+  .glow.g1 { width: 540px; height: 540px; top: -160px; right: -120px;
+    background: radial-gradient(circle, rgba(139,92,246,.55), transparent 70%); }
+  .glow.g2 { width: 460px; height: 460px; top: 38%; left: -180px;
+    background: radial-gradient(circle, rgba(109,40,217,.45), transparent 70%); }
+  .glow.g3 { width: 600px; height: 600px; bottom: -220px; right: -100px;
+    background: radial-gradient(circle, rgba(22,239,255,.12), transparent 70%); }
+
+  main, nav, footer { position: relative; z-index: 2; }
+
+  .wrap { width: 100%; max-width: var(--maxw); margin: 0 auto; padding: 0 28px; }
+
+  /* ============ NAV ============ */
+  nav {
+    position: sticky; top: 0; z-index: 50;
+    transition: background .3s var(--ease), border-color .3s var(--ease), backdrop-filter .3s;
+    border-bottom: 1px solid transparent;
+  }
+  nav.scrolled {
+    background: rgba(9,7,15,.72);
+    backdrop-filter: blur(14px) saturate(140%);
+    border-bottom: 1px solid var(--border);
+  }
+  .nav-inner { display: flex; align-items: center; justify-content: space-between; height: 72px; }
+  .brand { display: flex; align-items: center; gap: 10px; font-family: var(--display);
+    font-weight: 800; font-size: 1.32rem; letter-spacing: -.02em; }
+  .brand .dot { width: 11px; height: 11px; border-radius: 50%;
+    background: var(--violet); box-shadow: 0 0 14px 2px rgba(139,92,246,.8); }
+  .brand b { color: var(--violet-bright); }
+  .logo { height: 27px; width: auto; display: block; }
+  footer .logo { height: 22px; opacity: .9; }
+
+  .btn {
+    display: inline-flex; align-items: center; gap: 9px;
+    font-family: var(--body); font-weight: 600; font-size: .95rem;
+    padding: 12px 22px; border-radius: 999px; cursor: pointer;
+    text-decoration: none; border: 1px solid transparent;
+    transition: transform .2s var(--ease), box-shadow .25s var(--ease), background .25s;
+  }
+  .btn-primary {
+    color: #120a24;
+    background: linear-gradient(180deg, #cdb8ff, var(--violet));
+    box-shadow: 0 8px 30px -8px rgba(139,92,246,.65);
+  }
+  .btn-primary:hover { transform: translateY(-2px); box-shadow: 0 14px 38px -8px rgba(139,92,246,.85); }
+  .btn-ghost { color: var(--ink); border-color: var(--border-strong); background: var(--surface); }
+  .btn-ghost:hover { transform: translateY(-2px); border-color: var(--violet); background: var(--surface-2); }
+  nav .btn { padding: 10px 18px; }
+
+  /* ============ TYPE ============ */
+  h1, h2, h3 { font-family: var(--display); font-weight: 800; letter-spacing: -.025em; line-height: 1.02; }
+  .eyebrow {
+    display: inline-flex; align-items: center; gap: 8px;
+    font-size: .76rem; font-weight: 600; letter-spacing: .22em; text-transform: uppercase;
+    color: var(--violet-bright);
+    padding: 7px 14px; border: 1px solid var(--border); border-radius: 999px;
+    background: var(--surface);
+  }
+  .eyebrow .pulse { width: 7px; height: 7px; border-radius: 50%; background: var(--live);
+    box-shadow: 0 0 0 0 rgba(22,239,255,.6); animation: pulse 2.2s infinite; }
+  @keyframes pulse {
+    0%   { box-shadow: 0 0 0 0 rgba(22,239,255,.55); }
+    70%  { box-shadow: 0 0 0 9px rgba(22,239,255,0); }
+    100% { box-shadow: 0 0 0 0 rgba(22,239,255,0); }
+  }
+
+  section { padding: clamp(72px, 11vw, 140px) 0; }
+  .section-head { max-width: 720px; margin-bottom: 56px; }
+  .section-head h2 { font-size: clamp(2rem, 5vw, 3.3rem); margin: 18px 0 16px; }
+  .section-head p { color: var(--ink-dim); font-size: 1.12rem; }
+
+  /* ============ HERO ============ */
+  .hero { padding-top: clamp(60px, 9vw, 110px); padding-bottom: clamp(40px, 6vw, 70px); }
+  .hero h1 { font-size: clamp(2.7rem, 7.4vw, 5.6rem); max-width: 16ch; }
+  .hero h1 .hl { color: var(--violet-bright);
+    background: linear-gradient(120deg, #d7c6ff, var(--violet)); -webkit-background-clip: text; background-clip: text; -webkit-text-fill-color: transparent; }
+  .hero p.lead { color: var(--ink-dim); font-size: clamp(1.05rem, 2.2vw, 1.32rem);
+    max-width: 56ch; margin: 26px 0 38px; line-height: 1.6; }
+  .hero-actions { display: flex; gap: 14px; flex-wrap: wrap; }
+
+  /* stats strip */
+  .stats { display: grid; grid-template-columns: repeat(4, 1fr); gap: 1px;
+    margin-top: clamp(56px, 8vw, 90px);
+    border: 1px solid var(--border); border-radius: 20px; overflow: hidden;
+    background: var(--border);
+  }
+  .stat { background: linear-gradient(180deg, var(--bg-2), var(--bg));
+    padding: 30px 26px; position: relative; }
+  .stat .num { font-family: var(--display); font-weight: 800;
+    font-size: clamp(2.2rem, 5vw, 3.2rem); line-height: 1;
+    color: var(--ink); letter-spacing: -.03em; }
+  .stat .num .suf { color: var(--violet-bright); }
+  .stat .lbl { color: var(--ink-dim); font-size: .94rem; margin-top: 12px; }
+  .stat .was { color: var(--ink-faint); font-size: .8rem; margin-top: 6px; }
+
+  /* ============ SPOTLIGHT (tempo real) ============ */
+  .spotlight { background: linear-gradient(180deg, transparent, rgba(109,40,217,.06), transparent); }
+  .split { display: grid; grid-template-columns: 1.05fr .95fr; gap: clamp(40px, 6vw, 80px); align-items: center; }
+  .split h2 { font-size: clamp(2rem, 4.6vw, 3rem); margin-bottom: 20px; }
+  .split p { color: var(--ink-dim); font-size: 1.1rem; margin-bottom: 16px; }
+  .split .kicker { color: var(--violet-bright); }
+
+  .freshcard { border: 1px solid var(--border); border-radius: 22px; padding: 30px;
+    background: var(--surface); backdrop-filter: blur(6px); }
+  .freshcard .row { display: flex; align-items: center; gap: 16px; padding: 18px 0; }
+  .freshcard .row + .row { border-top: 1px dashed var(--border); }
+  .fr-icon { width: 46px; height: 46px; border-radius: 13px; flex: none;
+    display: grid; place-items: center; font-family: var(--display); font-weight: 800; font-size: 1.1rem; }
+  .fr-old .fr-icon { background: rgba(255,255,255,.04); color: var(--ink-faint); border: 1px solid var(--border); }
+  .fr-new .fr-icon { background: linear-gradient(180deg, rgba(139,92,246,.3), rgba(109,40,217,.15));
+    color: var(--violet-bright); border: 1px solid var(--border-strong); }
+  .fr-tag { font-size: .76rem; letter-spacing: .14em; text-transform: uppercase; font-weight: 600; }
+  .fr-old .fr-tag { color: var(--ink-faint); }
+  .fr-new .fr-tag { color: var(--live); }
+  .fr-val { font-family: var(--display); font-weight: 800; font-size: 1.5rem; letter-spacing: -.02em; }
+  .fr-old .fr-val { color: var(--ink-faint); text-decoration: line-through; text-decoration-thickness: 1px; opacity: .8; }
+  .fr-new .fr-val { color: var(--ink); }
+  .fr-bar { height: 8px; border-radius: 6px; margin-top: 10px; overflow: hidden; background: rgba(255,255,255,.05); }
+  .fr-bar i { display: block; height: 100%; border-radius: 6px; }
+  .fr-old .fr-bar i { width: 22%; background: var(--ink-faint); }
+  .fr-new .fr-bar i { width: 94%; background: linear-gradient(90deg, var(--violet), var(--live)); }
+  .live-dot { width: 9px; height: 9px; border-radius: 50%; background: var(--live);
+    box-shadow: 0 0 0 0 rgba(22,239,255,.6); animation: pulse 1.8s infinite; margin-left: auto; }
+
+  /* ============ ANTES x AGORA GRID ============ */
+  .cards { display: grid; grid-template-columns: repeat(2, 1fr); gap: 22px; }
+  .card { border: 1px solid var(--border); border-radius: 22px; overflow: hidden;
+    background: var(--surface); transition: transform .3s var(--ease), border-color .3s, box-shadow .3s; }
+  .card:hover { transform: translateY(-5px); border-color: var(--border-strong);
+    box-shadow: 0 26px 60px -30px rgba(139,92,246,.6); }
+  .card-top { padding: 24px 26px 18px; border-bottom: 1px solid var(--border);
+    display: flex; align-items: center; gap: 13px; }
+  .card-ico { width: 42px; height: 42px; border-radius: 12px; flex: none; display: grid; place-items: center;
+    background: linear-gradient(180deg, rgba(139,92,246,.26), rgba(109,40,217,.1));
+    border: 1px solid var(--border-strong); }
+  .card-ico svg { width: 21px; height: 21px; stroke: var(--violet-bright); }
+  .card-top h3 { font-size: 1.22rem; }
+  .card-body { display: grid; grid-template-columns: 1fr 1fr; }
+  .col { padding: 22px 26px 26px; }
+  .col.old { background: rgba(255,255,255,.012); }
+  .col.now { background: linear-gradient(180deg, rgba(139,92,246,.08), transparent); border-left: 1px solid var(--border); }
+  .col .ct { font-size: .72rem; font-weight: 700; letter-spacing: .18em; text-transform: uppercase; margin-bottom: 14px; }
+  .col.old .ct { color: var(--ink-faint); }
+  .col.now .ct { color: var(--violet-bright); display: flex; align-items: center; gap: 7px; }
+  .col.now .ct::before { content: ""; width: 6px; height: 6px; border-radius: 50%; background: var(--live); }
+  .col ul { list-style: none; display: flex; flex-direction: column; gap: 11px; }
+  .col li { font-size: .96rem; display: flex; gap: 9px; align-items: flex-start; line-height: 1.4; }
+  .col.old li { color: var(--ink-faint); }
+  .col.old li::before { content: "–"; color: var(--ink-faint); flex: none; }
+  .col.now li { color: var(--ink); }
+  .col.now li::before { content: "✓"; color: var(--live); font-weight: 700; flex: none; }
+
+  /* ============ DISCADOR BAND ============ */
+  .band { background:
+      radial-gradient(900px 400px at 80% -10%, rgba(139,92,246,.16), transparent 60%),
+      linear-gradient(180deg, var(--bg-2), var(--bg));
+    border-top: 1px solid var(--border); border-bottom: 1px solid var(--border); }
+  .pills { display: flex; flex-wrap: wrap; gap: 12px; margin: 28px 0 40px; }
+  .pill { font-family: var(--display); font-weight: 700; font-size: 1rem; letter-spacing: -.01em;
+    padding: 11px 20px; border-radius: 999px; border: 1px solid var(--border-strong);
+    background: var(--surface-2); color: var(--violet-bright); }
+  .feat-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 18px; }
+  .feat { padding: 24px; border: 1px solid var(--border); border-radius: 18px; background: var(--surface);
+    transition: transform .25s var(--ease), border-color .25s; }
+  .feat:hover { transform: translateY(-4px); border-color: var(--border-strong); }
+  .feat h4 { font-family: var(--display); font-weight: 700; font-size: 1.12rem; margin-bottom: 8px; }
+  .feat p { color: var(--ink-dim); font-size: .95rem; }
+  .feat .fi { width: 38px; height: 38px; border-radius: 11px; display: grid; place-items: center; margin-bottom: 16px;
+    background: linear-gradient(180deg, rgba(139,92,246,.24), rgba(109,40,217,.08)); border: 1px solid var(--border-strong); }
+  .feat .fi svg { width: 19px; height: 19px; stroke: var(--violet-bright); }
+
+  /* ============ BENEFITS ============ */
+  .benefits { display: grid; grid-template-columns: repeat(4, 1fr); gap: 20px; }
+  .benefit { padding: 30px 26px; border-radius: 20px; border: 1px solid var(--border); background: var(--surface);
+    position: relative; overflow: hidden; }
+  .benefit::after { content: ""; position: absolute; top: 0; left: 0; width: 100%; height: 3px;
+    background: linear-gradient(90deg, var(--violet), var(--live)); opacity: .5; }
+  .benefit .bn { font-family: var(--display); font-weight: 800; font-size: 2rem; color: var(--violet-bright); margin-bottom: 14px; }
+  .benefit h4 { font-family: var(--display); font-weight: 700; font-size: 1.18rem; margin-bottom: 10px; }
+  .benefit p { color: var(--ink-dim); font-size: .95rem; }
+
+  /* ============ CTA ============ */
+  .cta-wrap { text-align: center; padding: clamp(56px, 8vw, 92px) clamp(28px, 5vw, 70px);
+    border: 1px solid var(--border-strong); border-radius: 30px;
+    background:
+      radial-gradient(700px 320px at 50% -20%, rgba(139,92,246,.28), transparent 60%),
+      linear-gradient(180deg, var(--bg-2), var(--bg)); }
+  .cta-wrap h2 { font-size: clamp(2rem, 5.2vw, 3.4rem); max-width: 18ch; margin: 0 auto 18px; }
+  .cta-wrap p { color: var(--ink-dim); font-size: 1.14rem; max-width: 52ch; margin: 0 auto 36px; }
+  .cta-actions { display: flex; gap: 14px; justify-content: center; flex-wrap: wrap; }
+
+  /* ============ FOOTER ============ */
+  footer { border-top: 1px solid var(--border); padding: 44px 0; }
+  .foot-inner { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 16px; }
+  .foot-inner p { color: var(--ink-faint); font-size: .9rem; }
+
+  /* ============ REVEAL ANIM ============ */
+  .reveal { opacity: 0; transform: translateY(26px); transition: opacity .7s var(--ease), transform .7s var(--ease); }
+  .reveal.in { opacity: 1; transform: none; }
+  .reveal.d1 { transition-delay: .08s; } .reveal.d2 { transition-delay: .16s; }
+  .reveal.d3 { transition-delay: .24s; } .reveal.d4 { transition-delay: .32s; }
+  @media (prefers-reduced-motion: reduce) {
+    .reveal { opacity: 1; transform: none; transition: none; }
+    .pulse, .live-dot { animation: none; }
+    html { scroll-behavior: auto; }
+  }
+
+  /* ============ RESPONSIVE ============ */
+  @media (max-width: 900px) {
+    .stats { grid-template-columns: repeat(2, 1fr); }
+    .split { grid-template-columns: 1fr; }
+    .cards { grid-template-columns: 1fr; }
+    .feat-grid { grid-template-columns: 1fr; }
+    .benefits { grid-template-columns: repeat(2, 1fr); }
+  }
+  @media (max-width: 560px) {
+    .wrap { padding: 0 18px; }
+    .stats { grid-template-columns: 1fr; }
+    .card-body { grid-template-columns: 1fr; }
+    .col.now { border-left: none; border-top: 1px solid var(--border); }
+    .benefits { grid-template-columns: 1fr; }
+    nav .btn span.full { display: none; }
+  }
+</style>
+</head>
+<body>
+
+<div class="glow g1"></div>
+<div class="glow g2"></div>
+<div class="glow g3"></div>
+
+<!-- NAV -->
+<nav id="nav">
+  <div class="wrap nav-inner">
+    <svg class="logo" viewBox="0 0 581.47 113.55" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="EzCall"><path fill="#fff" d="m431.01,79.79h0c6.47,1.65,9.25,9.24,5.45,14.73-7.02,10.14-18.99,16.19-32.29,16.19-21.99,0-40.22-16.12-40.22-39.77s18.23-39.92,40.22-39.92c12.97,0,24.7,5.98,31.92,15.96,3.89,5.39,1.32,13-5.08,14.82l-.22.06c-4.16,1.18-8.54-.63-10.8-4.32-3.54-5.79-9.2-8.29-15.82-8.29-12.5,0-20.94,8.89-20.94,21.69s8.43,21.54,20.94,21.54c6.84,0,12.67-2.59,16.54-8.7,2.17-3.43,6.37-4.99,10.3-3.99"/><path fill="#fff" d="m524.04,108.45h-19.88v-5.87c-6.33,5.12-14.61,8.13-24.85,8.13-19.13,0-36.9-16.12-36.9-39.76s17.77-39.92,36.9-39.92c10.24,0,18.53,3.01,24.85,8.28v-6.02c10.98,0,19.88,8.9,19.88,19.88v55.28Zm-19.88-37.51c0-13.86-10.69-22.59-21.39-22.59-12.05,0-21.09,8.74-21.09,22.59s9.04,22.44,21.09,22.44c10.7,0,21.39-8.59,21.39-22.44"/><path fill="#fff" d="m561.59,108.45V0c10.98,0,19.88,8.9,19.88,19.88v88.57h-19.88Z"/><path fill="#fff" d="m533.02,108.45V0c10.98,0,19.88,8.9,19.88,19.88v88.57h-19.88Z"/><path fill="#fff" d="m269.26,68.76l-49.13,11.84c4.45,10.1,13.49,14.75,22.43,12.59,4.78-1.15,10.47-3.07,14.03-9.64,1.49-2.75,4.33-4.49,7.45-4.58,6.85-.19,11.28,7.22,7.82,13.13-5.28,9.05-14.15,14.96-25.31,17.65-20.68,4.98-41.32-6.64-46.87-29.67-5.55-23.02,7.5-42.92,28.47-47.98,19.5-4.7,40.01,6.34,46.11,28.45.88,3.65-1.36,7.31-5.01,8.19m-51.83-1.94l35.34-8.52c-4.76-8.78-12.78-11.19-20.56-9.32-7.33,1.77-14.63,8.18-14.79,17.84"/><path fill="#fff" d="m332.71,108.63h-58.68v-6.19c0-4.37,1.59-8.59,4.48-11.87l35.95-40.91h-31.22c-4.5,0-8.15-3.65-8.15-8.14h0c0-4.5,3.65-8.15,8.15-8.15h55.81v7.74c0,3.57-1.3,7.01-3.67,9.68l-36.76,41.56h34.09c4.5,0,8.14,3.65,8.14,8.15s-3.65,8.15-8.14,8.15"/><path fill="#16efff" d="m363.19,100.43c0,4.55-3.68,8.23-8.23,8.23s-8.23-3.68-8.23-8.23,3.68-8.23,8.23-8.23,8.23,3.69,8.23,8.23"/><path fill="#16efff" d="m170.85,108.94c0,2.55-2.54,4.61-5.68,4.61h-15.16c-3.14,0-5.68-2.07-5.68-4.61v-30.75c0-2.55,2.54-4.61,5.68-4.61h15.16c3.14,0,5.68,2.07,5.68,4.61v30.75Z"/><path fill="#2921c1" d="m161.55,66.83c-3.92-11.52-10.46-22.08-19.32-30.94-15.22-15.23-35.47-23.61-57-23.61s-41.37,8.4-56.36,23.67c-8.61,8.76-15.13,19.31-19.24,30.88h11.21c1.01,0,2,.11,2.95.33,10.61-24.66,34.16-41.62,61.45-41.62s52.06,17.18,62.21,41.54c.83-.16,1.69-.24,2.57-.24h11.54Z"/><path fill="#16efff" d="m26.52,108.94c0,2.55-2.54,4.61-5.68,4.61H5.68C2.54,113.55,0,111.48,0,108.94v-30.75c0-2.55,2.54-4.61,5.68-4.61h15.16c3.14,0,5.68,2.07,5.68,4.61v30.75Z"/><path fill="#5738f9" d="m62.06,92.79c0,5.33-4.32,9.65-9.65,9.65s-9.65-4.32-9.65-9.65,4.32-9.65,9.65-9.65,9.65,4.32,9.65,9.65"/><path fill="#5738f9" d="m95.07,92.79c0,5.33-4.32,9.65-9.65,9.65s-9.65-4.32-9.65-9.65,4.32-9.65,9.65-9.65,9.65,4.32,9.65,9.65"/><path fill="#5738f9" d="m128.09,92.79c0,5.33-4.32,9.65-9.65,9.65s-9.65-4.32-9.65-9.65,4.32-9.65,9.65-9.65,9.65,4.32,9.65,9.65"/></svg>
+  </div>
+</nav>
+
+<main>
+  <!-- HERO -->
+  <header class="hero">
+    <div class="wrap">
+      <span class="eyebrow reveal"><span class="pulse"></span>Plataforma de Call Center + PABX</span>
+      <h1 class="reveal d1">Pare de operar olhando&nbsp;para <span class="hl">ontem</span>.</h1>
+      <p class="lead reveal d2">O EzCall transforma cada chamada em decisão na hora: relatórios vivos, monitoramento em tempo real e discador preditivo — tudo numa plataforma só, sem esperar o fechamento do dia.</p>
+      <div class="hero-actions reveal d3">
+        <a href="#comparativo" class="btn btn-primary">Ver o que muda ↓</a>
+        <a href="#discador" class="btn btn-ghost">Conhecer o discador</a>
+      </div>
+
+      <div class="stats reveal d4">
+        <div class="stat">
+          <div class="num" data-count="10" data-pre="~" data-suf=" min"><span></span></div>
+          <div class="lbl">Frescor dos dados na tela</div>
+          <div class="was">antes: só no dia seguinte (D-1)</div>
+        </div>
+        <div class="stat">
+          <div class="num" data-count="4"><span></span></div>
+          <div class="lbl">Painéis de monitoramento ao vivo</div>
+          <div class="was">agentes · filas · ramais · operação</div>
+        </div>
+        <div class="stat">
+          <div class="num" data-count="5"><span></span></div>
+          <div class="lbl">Níveis de resumo gerencial</div>
+          <div class="was">do operador à fila inteira</div>
+        </div>
+        <div class="stat">
+          <div class="num" data-count="6" data-suf="+"><span></span></div>
+          <div class="lbl">Tipos de relatório</div>
+          <div class="was">analítico, sintético, jornada e mais</div>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <!-- SPOTLIGHT: TEMPO REAL -->
+  <section class="spotlight">
+    <div class="wrap split">
+      <div class="reveal">
+        <span class="eyebrow"><span class="pulse"></span>O grande salto</span>
+        <h2 style="margin-top:18px">Os números<br>não chegam mais<br><span class="kicker">no dia seguinte.</span></h2>
+        <p>No modelo tradicional, o relatório de hoje só existe amanhã. A operação corrige o que já passou — quando não dá mais para mudar o resultado.</p>
+        <p>No EzCall, os dados são processados continuamente e a tela reflete a operação <strong style="color:var(--ink)">a cada ~10 minutos</strong>. O supervisor enxerga o que está acontecendo <em>agora</em> e age enquanto ainda importa.</p>
+      </div>
+      <div class="freshcard reveal d2">
+        <div class="row fr-old">
+          <div class="fr-icon">D-1</div>
+          <div>
+            <div class="fr-tag">Como era</div>
+            <div class="fr-val">Dados de ontem</div>
+            <div class="fr-bar"><i></i></div>
+          </div>
+        </div>
+        <div class="row fr-new">
+          <div class="fr-icon">10′</div>
+          <div style="flex:1">
+            <div class="fr-tag">Com o EzCall</div>
+            <div class="fr-val">Atualização a cada ~10 min</div>
+            <div class="fr-bar"><i></i></div>
+          </div>
+          <span class="live-dot" title="ao vivo"></span>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ANTES x AGORA -->
+  <section id="comparativo">
+    <div class="wrap">
+      <div class="section-head reveal">
+        <span class="eyebrow">Antes &nbsp;×&nbsp; Agora</span>
+        <h2>Tudo o que sua operação ganha.</h2>
+        <p>Do dado bruto à decisão. Veja, lado a lado, o jeito antigo de tocar um call center e o que o EzCall entrega hoje.</p>
+      </div>
+
+      <div class="cards">
+
+        <!-- DADOS -->
+        <article class="card reveal">
+          <div class="card-top">
+            <span class="card-ico"><svg viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 8v4l3 2"/><circle cx="12" cy="12" r="9"/></svg></span>
+            <h3>Dados &amp; atualização</h3>
+          </div>
+          <div class="card-body">
+            <div class="col old"><div class="ct">Antes</div><ul>
+              <li>Relatório só no dia seguinte (D-1)</li>
+              <li>Decisão sempre sobre o passado</li>
+              <li>Sem visão do que acontece agora</li>
+            </ul></div>
+            <div class="col now"><div class="ct">Com o EzCall</div><ul>
+              <li>Atualização contínua a cada ~10 min</li>
+              <li>Painel do operador sem atraso</li>
+              <li>Correção no calor da operação</li>
+            </ul></div>
+          </div>
+        </article>
+
+        <!-- RELATÓRIOS -->
+        <article class="card reveal d1">
+          <div class="card-top">
+            <span class="card-ico"><svg viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 4h13l3 3v13H4z"/><path d="M8 11h8M8 15h8M8 7h5"/></svg></span>
+            <h3>Relatórios</h3>
+          </div>
+          <div class="card-body">
+            <div class="col old"><div class="ct">Antes</div><ul>
+              <li>Poucos relatórios, formato fixo</li>
+              <li>Sem visão de jornada do agente</li>
+              <li>Exportação limitada</li>
+            </ul></div>
+            <div class="col now"><div class="ct">Com o EzCall</div><ul>
+              <li>Analítico e sintético (PABX e CC)</li>
+              <li>Operacional: jornada, TMA, TMO, ocupação</li>
+              <li>Pausas e desbloqueios com métricas de tempo</li>
+            </ul></div>
+          </div>
+        </article>
+
+        <!-- RESUMOS -->
+        <article class="card reveal">
+          <div class="card-top">
+            <span class="card-ico"><svg viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/></svg></span>
+            <h3>Resumos gerenciais</h3>
+          </div>
+          <div class="card-body">
+            <div class="col old"><div class="ct">Antes</div><ul>
+              <li>Resumo básico, só por operador</li>
+              <li>Sem ranking nem histórico comparável</li>
+            </ul></div>
+            <div class="col now"><div class="ct">Com o EzCall</div><ul>
+              <li>5 níveis: operador, ramal, departamento, projeto e fila</li>
+              <li>Ranking clicável e histórico de 7 a 90 dias</li>
+              <li>Status da equipe ao vivo no resumo</li>
+            </ul></div>
+          </div>
+        </article>
+
+        <!-- DASHBOARDS -->
+        <article class="card reveal d1">
+          <div class="card-top">
+            <span class="card-ico"><svg viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 3v18h18"/><path d="M7 14l3-4 3 3 5-7"/></svg></span>
+            <h3>Dashboards</h3>
+          </div>
+          <div class="card-body">
+            <div class="col old"><div class="ct">Antes</div><ul>
+              <li>Indicadores estáticos do dia anterior</li>
+              <li>Visão única, sem recorte</li>
+            </ul></div>
+            <div class="col now"><div class="ct">Com o EzCall</div><ul>
+              <li>Volume por hora, atendidas × não atendidas</li>
+              <li>Recortes por PABX, Call Center, Filas e Discador</li>
+              <li>Clique no indicador e abra o resumo detalhado</li>
+            </ul></div>
+          </div>
+        </article>
+
+        <!-- TEMPO REAL -->
+        <article class="card reveal">
+          <div class="card-top">
+            <span class="card-ico"><svg viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12h4l2 6 4-14 2 8h6"/></svg></span>
+            <h3>Monitoramento em tempo real</h3>
+          </div>
+          <div class="card-body">
+            <div class="col old"><div class="ct">Antes</div><ul>
+              <li>Monitoramento simples e passivo</li>
+              <li>Supervisor só observa</li>
+            </ul></div>
+            <div class="col now"><div class="ct">Com o EzCall</div><ul>
+              <li>4 painéis ao vivo: agentes, filas, ramais, operação</li>
+              <li>Ações de supervisor: pausar, desbloquear, encerrar</li>
+              <li>Atualização imediata na tela</li>
+            </ul></div>
+          </div>
+        </article>
+
+        <!-- PAINEL OPERADOR -->
+        <article class="card reveal d1">
+          <div class="card-top">
+            <span class="card-ico"><svg viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M16 18a4 4 0 0 0-8 0"/><circle cx="12" cy="8" r="4"/><path d="M3 20a9 9 0 0 1 18 0"/></svg></span>
+            <h3>Painel do operador</h3>
+          </div>
+          <div class="card-body">
+            <div class="col old"><div class="ct">Antes</div><ul>
+              <li>Tela básica de atendimento</li>
+              <li>Tabulação fora do fluxo da chamada</li>
+            </ul></div>
+            <div class="col now"><div class="ct">Com o EzCall</div><ul>
+              <li>Layout em 2 colunas com agendadas e chamadas do dia</li>
+              <li>Tabulação na hora, dentro da chamada</li>
+              <li>Status e jornada do agente em tempo real</li>
+            </ul></div>
+          </div>
+        </article>
+
+      </div>
+    </div>
+  </section>
+
+  <!-- DISCADOR -->
+  <section class="band" id="discador">
+    <div class="wrap">
+      <div class="section-head reveal">
+        <span class="eyebrow"><span class="pulse"></span>Discador preditivo</span>
+        <h2>Mais conversas. Menos tempo ocioso.</h2>
+        <p>O discador do EzCall mantém seus agentes falando com gente, não esperando o telefone tocar — com inteligência de ritmo e a chamada chegando pronta na tela.</p>
+      </div>
+
+      <div class="pills reveal d1">
+        <span class="pill">Preditivo</span>
+        <span class="pill">Automático</span>
+        <span class="pill">URA ativa</span>
+      </div>
+
+      <div class="feat-grid">
+        <div class="feat reveal">
+          <span class="fi"><svg viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12a9 9 0 1 0 9-9"/><path d="M12 7v5l3 2"/></svg></span>
+          <h4>Ritmo inteligente</h4>
+          <p>O <em>pacing</em> ajusta a quantidade de chamadas ao número de agentes disponíveis, sem sobrecarregar a operação.</p>
+        </div>
+        <div class="feat reveal d1">
+          <span class="fi"><svg viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="17" rx="2"/><path d="M8 2v4M16 2v4M3 10h18"/></svg></span>
+          <h4>Janela de operação</h4>
+          <p>Defina vigência e horário da campanha. O sistema sabe quando discar e quando aguardar — sozinho.</p>
+        </div>
+        <div class="feat reveal d2">
+          <span class="fi"><svg viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 8a6 6 0 0 0-12 0c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.7 21a2 2 0 0 1-3.4 0"/></svg></span>
+          <h4>Chamada na tela do agente</h4>
+          <p>Ao atender, o card da chamada aparece com os dados do contato e o formulário de tabulação já pronto.</p>
+        </div>
+        <div class="feat reveal">
+          <span class="fi"><svg viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/></svg></span>
+          <h4>Lead 360</h4>
+          <p>Todo o histórico do contato num só lugar: dados, tentativas anteriores e a última tabulação registrada.</p>
+        </div>
+        <div class="feat reveal d1">
+          <span class="fi"><svg viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 1 1-3-6.7"/><path d="M21 3v5h-5"/></svg></span>
+          <h4>Reciclagem &amp; mailings</h4>
+          <p>Regras de retentativa e gestão de listas garantem que nenhum lead bom seja deixado de lado.</p>
+        </div>
+        <div class="feat reveal d2">
+          <span class="fi"><svg viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12"/><path d="M8 11l4 4 4-4"/><path d="M4 21h16"/></svg></span>
+          <h4>Exportação &amp; agendadas</h4>
+          <p>Exporte resultados em planilha e deixe os <em>callbacks</em> agendados na fila do operador, prontos para discar.</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- BENEFITS -->
+  <section id="valor">
+    <div class="wrap">
+      <div class="section-head reveal">
+        <span class="eyebrow">Por que importa</span>
+        <h2>O que isso significa para o negócio.</h2>
+      </div>
+      <div class="benefits">
+        <div class="benefit reveal">
+          <div class="bn">01</div>
+          <h4>Decisão em tempo real</h4>
+          <p>Realoque agentes e reaja a picos no momento em que acontecem — não amanhã.</p>
+        </div>
+        <div class="benefit reveal d1">
+          <div class="bn">02</div>
+          <h4>Supervisão ativa</h4>
+          <p>O supervisor age na tela: pausa, desbloqueia e encerra, com a operação inteira à vista.</p>
+        </div>
+        <div class="benefit reveal d2">
+          <div class="bn">03</div>
+          <h4>Mais conversão</h4>
+          <p>Discador preditivo e callbacks agendados mantêm a equipe falando e fechando mais.</p>
+        </div>
+        <div class="benefit reveal d3">
+          <div class="bn">04</div>
+          <h4>Menos retrabalho</h4>
+          <p>Tabulação no fluxo da chamada e relatórios prontos reduzem planilhas e conferências manuais.</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- CTA -->
+  <section id="contato">
+    <div class="wrap">
+      <div class="cta-wrap reveal">
+        <span class="eyebrow"><span class="pulse"></span>Veja funcionando</span>
+        <h2 style="margin-top:20px">Conheça o EzCall com seus próprios números.</h2>
+        <p>Veja, ao vivo, sua operação saindo do D-1 para o tempo real.</p>
+        <div class="cta-actions">
+          <a href="#" class="btn btn-primary">Falar com um especialista</a>
+        </div>
+      </div>
+    </div>
+  </section>
+</main>
+
+<footer>
+  <div class="wrap foot-inner">
+    <svg class="logo" viewBox="0 0 581.47 113.55" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="EzCall"><path fill="#fff" d="m431.01,79.79h0c6.47,1.65,9.25,9.24,5.45,14.73-7.02,10.14-18.99,16.19-32.29,16.19-21.99,0-40.22-16.12-40.22-39.77s18.23-39.92,40.22-39.92c12.97,0,24.7,5.98,31.92,15.96,3.89,5.39,1.32,13-5.08,14.82l-.22.06c-4.16,1.18-8.54-.63-10.8-4.32-3.54-5.79-9.2-8.29-15.82-8.29-12.5,0-20.94,8.89-20.94,21.69s8.43,21.54,20.94,21.54c6.84,0,12.67-2.59,16.54-8.7,2.17-3.43,6.37-4.99,10.3-3.99"/><path fill="#fff" d="m524.04,108.45h-19.88v-5.87c-6.33,5.12-14.61,8.13-24.85,8.13-19.13,0-36.9-16.12-36.9-39.76s17.77-39.92,36.9-39.92c10.24,0,18.53,3.01,24.85,8.28v-6.02c10.98,0,19.88,8.9,19.88,19.88v55.28Zm-19.88-37.51c0-13.86-10.69-22.59-21.39-22.59-12.05,0-21.09,8.74-21.09,22.59s9.04,22.44,21.09,22.44c10.7,0,21.39-8.59,21.39-22.44"/><path fill="#fff" d="m561.59,108.45V0c10.98,0,19.88,8.9,19.88,19.88v88.57h-19.88Z"/><path fill="#fff" d="m533.02,108.45V0c10.98,0,19.88,8.9,19.88,19.88v88.57h-19.88Z"/><path fill="#fff" d="m269.26,68.76l-49.13,11.84c4.45,10.1,13.49,14.75,22.43,12.59,4.78-1.15,10.47-3.07,14.03-9.64,1.49-2.75,4.33-4.49,7.45-4.58,6.85-.19,11.28,7.22,7.82,13.13-5.28,9.05-14.15,14.96-25.31,17.65-20.68,4.98-41.32-6.64-46.87-29.67-5.55-23.02,7.5-42.92,28.47-47.98,19.5-4.7,40.01,6.34,46.11,28.45.88,3.65-1.36,7.31-5.01,8.19m-51.83-1.94l35.34-8.52c-4.76-8.78-12.78-11.19-20.56-9.32-7.33,1.77-14.63,8.18-14.79,17.84"/><path fill="#fff" d="m332.71,108.63h-58.68v-6.19c0-4.37,1.59-8.59,4.48-11.87l35.95-40.91h-31.22c-4.5,0-8.15-3.65-8.15-8.14h0c0-4.5,3.65-8.15,8.15-8.15h55.81v7.74c0,3.57-1.3,7.01-3.67,9.68l-36.76,41.56h34.09c4.5,0,8.14,3.65,8.14,8.15s-3.65,8.15-8.14,8.15"/><path fill="#16efff" d="m363.19,100.43c0,4.55-3.68,8.23-8.23,8.23s-8.23-3.68-8.23-8.23,3.68-8.23,8.23-8.23,8.23,3.69,8.23,8.23"/><path fill="#16efff" d="m170.85,108.94c0,2.55-2.54,4.61-5.68,4.61h-15.16c-3.14,0-5.68-2.07-5.68-4.61v-30.75c0-2.55,2.54-4.61,5.68-4.61h15.16c3.14,0,5.68,2.07,5.68,4.61v30.75Z"/><path fill="#2921c1" d="m161.55,66.83c-3.92-11.52-10.46-22.08-19.32-30.94-15.22-15.23-35.47-23.61-57-23.61s-41.37,8.4-56.36,23.67c-8.61,8.76-15.13,19.31-19.24,30.88h11.21c1.01,0,2,.11,2.95.33,10.61-24.66,34.16-41.62,61.45-41.62s52.06,17.18,62.21,41.54c.83-.16,1.69-.24,2.57-.24h11.54Z"/><path fill="#16efff" d="m26.52,108.94c0,2.55-2.54,4.61-5.68,4.61H5.68C2.54,113.55,0,111.48,0,108.94v-30.75c0-2.55,2.54-4.61,5.68-4.61h15.16c3.14,0,5.68,2.07,5.68,4.61v30.75Z"/><path fill="#5738f9" d="m62.06,92.79c0,5.33-4.32,9.65-9.65,9.65s-9.65-4.32-9.65-9.65,4.32-9.65,9.65-9.65,9.65,4.32,9.65,9.65"/><path fill="#5738f9" d="m95.07,92.79c0,5.33-4.32,9.65-9.65,9.65s-9.65-4.32-9.65-9.65,4.32-9.65,9.65-9.65,9.65,4.32,9.65,9.65"/><path fill="#5738f9" d="m128.09,92.79c0,5.33-4.32,9.65-9.65,9.65s-9.65-4.32-9.65-9.65,4.32-9.65,9.65-9.65,9.65,4.32,9.65,9.65"/></svg>
+    <p>Call center + PABX numa plataforma só. &nbsp;·&nbsp; © <span id="year"></span> EzCall</p>
+  </div>
+</footer>
+
+<script>
+  // ano
+  document.getElementById('year').textContent = new Date().getFullYear();
+
+  // nav com fundo ao rolar
+  const nav = document.getElementById('nav');
+  const onScroll = () => nav.classList.toggle('scrolled', window.scrollY > 12);
+  window.addEventListener('scroll', onScroll, { passive: true });
+  onScroll();
+
+  // revelar ao entrar na viewport
+  const revealObs = new IntersectionObserver((entries) => {
+    entries.forEach((e) => {
+      if (e.isIntersecting) { e.target.classList.add('in'); revealObs.unobserve(e.target); }
+    });
+  }, { threshold: 0.15, rootMargin: '0px 0px -40px 0px' });
+  document.querySelectorAll('.reveal').forEach((el) => revealObs.observe(el));
+
+  // count-up dos números do hero
+  const fmt = (n) => n.toString();
+  const countObs = new IntersectionObserver((entries) => {
+    entries.forEach((e) => {
+      if (!e.isIntersecting) return;
+      const el = e.target;
+      const target = parseInt(el.dataset.count, 10);
+      const pre = el.dataset.pre || '';
+      const suf = el.dataset.suf || '';
+      const span = el.querySelector('span');
+      const dur = 1100;
+      const start = performance.now();
+      const tick = (now) => {
+        const p = Math.min((now - start) / dur, 1);
+        const eased = 1 - Math.pow(1 - p, 3);
+        span.innerHTML = pre + Math.round(target * eased) + '<span class="suf">' + suf + '</span>';
+        if (p < 1) requestAnimationFrame(tick);
+      };
+      requestAnimationFrame(tick);
+      countObs.unobserve(el);
+    });
+  }, { threshold: 0.6 });
+  document.querySelectorAll('.num[data-count]').forEach((el) => {
+    const pre = el.dataset.pre || '';
+    const suf = el.dataset.suf || '';
+    el.querySelector('span').innerHTML = pre + '0<span class="suf">' + suf + '</span>';
+    countObs.observe(el);
+  });
+</script>
+</body>
+</html>

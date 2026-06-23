@@ -1,0 +1,96 @@
+<h2>Opção A — card completo (estado "Tudo")</h2>
+<p class="subtitle">
+  Proposta fechada do card. Veja se faz sentido; depois ajustamos os detalhes que eu listo embaixo.
+</p>
+
+<style>
+  .card-mock { background:#0f1729; border:1px solid #1e293b; border-radius:14px; padding:18px; max-width:720px; }
+  .card-head { display:flex; align-items:center; justify-content:space-between; gap:16px;
+               border-bottom:1px solid #1e293b; padding-bottom:12px; margin-bottom:14px; }
+  .card-title { font-size:15px; font-weight:600; color:#e2e8f0; }
+  .segctrl { display:inline-flex; gap:2px; background:#1e293b; border-radius:9px; padding:3px; }
+  .seg { font-size:11px; padding:5px 11px; border-radius:6px; color:#94a3b8; white-space:nowrap; }
+  .seg b { color:#cbd5e1; font-weight:700; margin-left:5px; }
+  .seg.on { background:#0f1729; color:#e2e8f0; font-weight:600; }
+  .seg.on b { color:#fff; }
+
+  .kpis { display:grid; grid-template-columns:repeat(4,1fr); gap:10px; margin-bottom:16px; }
+  .kpi { display:flex; align-items:center; gap:10px; background:#0b1220; border:1px solid #1e293b;
+         border-radius:10px; padding:10px 12px; }
+  .kpi .ic { width:34px; height:34px; border-radius:8px; display:flex; align-items:center;
+             justify-content:center; font-size:15px; flex-shrink:0; }
+  .kpi .lbl { font-size:9px; text-transform:uppercase; letter-spacing:.04em; color:#64748b; font-weight:700; }
+  .kpi .val { font-size:19px; font-weight:700; color:#e2e8f0; font-family:ui-monospace,monospace; line-height:1.1; }
+  .ic-total{ background:#1e3a5f; color:#93c5fd;} .ic-ans{ background:#143a32; color:#6ee7b7;}
+  .ic-no{ background:#3a2a14; color:#fdba74;} .ic-tma{ background:#2e2148; color:#c4b5fd;}
+
+  .chartbox { background:#0b1220; border:1px solid #1e293b; border-radius:10px; padding:14px; }
+  .bars { display:flex; align-items:flex-end; gap:7px; height:130px; }
+  .col { flex:1; display:flex; flex-direction:column-reverse; }
+  .seg-ans { background:#6ee7b7; border-radius:2px 2px 0 0;}
+  .seg-no  { background:#fdba74; }
+  .hr { font-size:9px; color:#64748b; text-align:center; margin-top:5px; }
+  .axisrow { display:flex; gap:7px; } .axisrow>div{ flex:1; }
+  .legend { display:flex; gap:16px; margin-top:10px; font-size:10px; color:#94a3b8; }
+  .dot { display:inline-block; width:8px; height:8px; border-radius:50%; margin-right:5px; vertical-align:middle; }
+</style>
+
+<div class="cards">
+  <div class="card" data-choice="ok" onclick="toggleSelect(this)" style="cursor:default">
+    <div class="card-image" style="background:#070c16; padding:18px;">
+      <div class="card-mock">
+
+        <div class="card-head">
+          <span class="card-title">Resumo do dia</span>
+          <span class="segctrl">
+            <span class="seg on">Tudo <b>142</b></span>
+            <span class="seg">Recebidas <b>38</b></span>
+            <span class="seg">Originadas <b>104</b></span>
+          </span>
+        </div>
+
+        <div class="kpis">
+          <div class="kpi"><div class="ic ic-total">☎</div><div><div class="lbl">Total</div><div class="val">142</div></div></div>
+          <div class="kpi"><div class="ic ic-ans">✓</div><div><div class="lbl">Atendidas</div><div class="val">119</div></div></div>
+          <div class="kpi"><div class="ic ic-no">✗</div><div><div class="lbl">Não atendidas</div><div class="val">23</div></div></div>
+          <div class="kpi"><div class="ic ic-tma">◷</div><div><div class="lbl">TMA</div><div class="val">02:14</div></div></div>
+        </div>
+
+        <div class="chartbox">
+          <div class="bars">
+            <div class="col"><div class="seg-no" style="height:12px"></div><div class="seg-ans" style="height:38px"></div></div>
+            <div class="col"><div class="seg-no" style="height:18px"></div><div class="seg-ans" style="height:60px"></div></div>
+            <div class="col"><div class="seg-no" style="height:9px"></div><div class="seg-ans" style="height:82px"></div></div>
+            <div class="col"><div class="seg-no" style="height:22px"></div><div class="seg-ans" style="height:54px"></div></div>
+            <div class="col"><div class="seg-no" style="height:14px"></div><div class="seg-ans" style="height:72px"></div></div>
+            <div class="col"><div class="seg-no" style="height:28px"></div><div class="seg-ans" style="height:44px"></div></div>
+            <div class="col"><div class="seg-no" style="height:11px"></div><div class="seg-ans" style="height:58px"></div></div>
+            <div class="col"><div class="seg-no" style="height:7px"></div><div class="seg-ans" style="height:30px"></div></div>
+          </div>
+          <div class="axisrow"><div class="hr">08</div><div class="hr">10</div><div class="hr">12</div><div class="hr">14</div><div class="hr">15</div><div class="hr">16</div><div class="hr">17</div><div class="hr">18</div></div>
+          <div class="legend">
+            <span><span class="dot seg-ans"></span>Atendidas</span>
+            <span><span class="dot seg-no"></span>Não atendidas</span>
+          </div>
+        </div>
+
+      </div>
+    </div>
+    <div class="card-body">
+      <h3>Como o filtro se comporta</h3>
+      <p><b>Tudo</b> (default): barra = Atendidas + Não atendidas somando as duas direções; KPIs = totais do dia.<br>
+      <b>Recebidas</b> / <b>Originadas</b>: gráfico e KPIs passam a contar só aquela direção.<br>
+      A contagem no seletor (<b>38</b> / <b>104</b>) mostra o perfil do agente sem ocupar uma KPI.</p>
+    </div>
+  </div>
+</div>
+
+<div class="section" style="margin-top:18px">
+  <p class="subtitle">Pontos que ainda quero confirmar com você (responda no terminal):</p>
+  <ol style="color:#cbd5e1; font-size:13px; line-height:1.7;">
+    <li><b>Tipo do gráfico:</b> troco a área/linha atual por <b>barra empilhada</b> (como no mockup). OK, ou prefere manter como área empilhada?</li>
+    <li><b>"Não atendidas" vs "Abandonadas":</b> o KPI hoje se chama "Abandonadas". Padronizo tudo pra <b>"Não atendidas"</b> (alinha com sua descrição) ou mantenho "Abandonadas"?</li>
+    <li><b>TMA:</b> mantenho a KPI de Tempo Médio de Atendimento? (faz sentido só quando há atendidas)</li>
+    <li><b>Contagem no seletor:</b> gosta de mostrar os números <b>38/104</b> dentro do seletor, ou prefere o seletor limpo só com os rótulos?</li>
+  </ol>
+</div>
